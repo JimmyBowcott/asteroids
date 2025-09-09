@@ -6,3 +6,4 @@ edition = "2021"
 [dependencies]
 sdl2 = { version = "*", features = ["ttf"]}
 rand = "*"
+crossterm = "0.29.0"

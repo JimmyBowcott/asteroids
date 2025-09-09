@@ -1,3 +1,5 @@
+use crossterm::{cursor::{self, Hide, Show}, queue, terminal::size};
+use std::io::{Write, stdout};
 use crate::utils;
 
 use super::colour::RGB;
@@ -162,5 +164,98 @@ impl<'a> Renderer for SdlRenderer<'a> {
 
     fn present(&mut self) {
         self.canvas.present();
+    }
+}
+
+pub struct TerminalRenderer {
+    width: usize,
+    height: usize,
+    screen: Vec<Vec<char>>,
+}
+
+impl Drop for TerminalRenderer {
+    fn drop(&mut self) {
+        let _ = crossterm::execute!(stdout(), Show);
+    }
+}
+
+impl TerminalRenderer {
+    pub fn new() -> Self {
+        let (width, height) = size().unwrap();
+        let width = width as usize;
+        let height = height as usize;
+        let screen = vec![vec![' '; width]; height];
+
+        let _ = crossterm::execute!(stdout(), Hide);
+        Self {
+            width,
+            height,
+            screen,
+        }
+    }
+
+    fn put_char(&mut self, x: usize, y: usize, ch: char) {
+        if x < self.width && y < self.height {
+            self.screen[y][x] = ch;
+        }
+    }
+}
+
+impl Renderer for TerminalRenderer {
+    fn set_colour(&mut self, colour: RGB) {
+    }
+
+    fn clear(&mut self) {
+        for row in &mut self.screen {
+            for ch in row.iter_mut() {
+                *ch = ' ';
+            }
+        }
+    }
+
+    fn draw_rect(&mut self, x: i32, y: i32, w: u32, h: u32, colour: RGB) {
+    }
+
+    fn draw_lines(&mut self, vertices: &[Point], colour: RGB) -> Result<(), String> {
+        vertices.iter().for_each(|p| {
+            self.put_char(p.x as usize, p.y as usize, '*');
+        });
+        Ok(())
+    }
+
+    fn draw_text(&mut self, text: &str, colour: RGB, (x, y): (i32, i32)) -> Result<(), String> {
+        if y as usize >= self.height { return Err(String::from("Bad position")); }
+
+        for (i, ch) in text.chars().enumerate() {
+            let px = x as usize + i;
+            if px >= self.width { return Err(String::from("Bad position")) }
+            self.screen[y as usize][px] = ch;
+        }
+        Ok(())
+    }
+
+    fn draw_game_over_screen(&mut self, score: u32) -> Result<(), String> {
+        let message = "GAME OVER";
+        let row = self.height / 2;
+        let start_col = (self.width / 2) - (message.len() / 2);
+        self.draw_text(message, RGB::WHITE, (start_col as i32, row as i32))?;
+        Ok(())
+    }
+
+    fn draw_vertices(&mut self, vertices: &Vec<Point>, colour: RGB) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn present(&mut self) {
+        let mut stdout = stdout();
+
+        for (y, row) in self.screen.iter().enumerate() {
+            for (x, &ch) in row.iter().enumerate() {
+                queue!(stdout, cursor::MoveTo(x as u16, y as u16)).unwrap();
+                write!(stdout, "{}", ch).unwrap();
+            }
+        }
+
+        stdout.flush().unwrap();
     }
 }
