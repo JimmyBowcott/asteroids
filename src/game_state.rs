@@ -1,11 +1,11 @@
-use std::time::{Instant, Duration};
+use std::time::{Duration, Instant};
 
+use crate::asteroid::{Asteroid, AsteroidConstructor};
 use crate::core::colour::RGB;
 use crate::core::input::{Command, InputController};
 use crate::core::renderer::Renderer;
-use crate::player::Player;
 use crate::laser::Laser;
-use crate::asteroid::{Asteroid, AsteroidConstructor};
+use crate::player::Player;
 
 #[derive(PartialEq)]
 pub enum State {
@@ -47,13 +47,14 @@ impl GameState {
         }
     }
 
-    pub fn update(&mut self, controller: &impl InputController) {
+    pub fn update(&mut self, controller: &mut impl InputController) {
+        self.handle_input(controller);
         self.add_asteroids();
         for asteroid in self.asteroids.iter_mut() {
             asteroid.update(self.screen_width, self.screen_height)
         }
-        self.player.update(controller, self.screen_width, self.screen_height);
-        self.handle_firing(controller);
+        self.player.update(self.screen_width, self.screen_height);
+        self.update_lasers();
         self.handle_asteroid_hits();
         self.handle_player_collision();
     }
@@ -81,15 +82,10 @@ impl GameState {
         Ok(())
     }
 
-    pub fn handle_firing(&mut self, controller: &impl InputController) {
-        self.lasers.retain(|laser| laser.x >= 0.0 && laser.x <= 800.0 && laser.y >= 0.0 && laser.y <= 600.0);
-
-        for cmd in controller.poll() {
-            match cmd {
-                Command::Fire => self.fire_laser(),
-                _ => {},
-            }
-        }
+    pub fn update_lasers(&mut self) {
+        self.lasers.retain(|laser| {
+            laser.x >= 0.0 && laser.x <= 800.0 && laser.y >= 0.0 && laser.y <= 600.0
+        });
 
         for laser in self.lasers.iter_mut() {
             laser.update();
@@ -98,7 +94,9 @@ impl GameState {
 
     pub fn add_asteroids(&mut self) {
         while self.n_parent_asteroids < self.max_parent_asteroids {
-            let asteroid = AsteroidConstructor::new(self.screen_width, self.screen_height).parent(true).build();
+            let asteroid = AsteroidConstructor::new(self.screen_width, self.screen_height)
+                .parent(true)
+                .build();
             self.asteroids.push(asteroid);
             self.n_parent_asteroids += 1;
         }
@@ -160,11 +158,18 @@ impl GameState {
         }
     }
 
-    pub fn draw_paused_screen(&self,  renderer: &mut impl Renderer, color: RGB) -> Result<(), String> {
+    pub fn draw_paused_screen(
+        &self,
+        renderer: &mut impl Renderer,
+        color: RGB,
+    ) -> Result<(), String> {
         let text = "PAUSED";
         let x_offset = -50;
         let y_offset = -20;
-        let position: (i32, i32) = ((0.5*self.screen_width as f32) as i32 + x_offset, (0.5*self.screen_height as f32) as i32 + y_offset);
+        let position: (i32, i32) = (
+            (0.5 * self.screen_width as f32) as i32 + x_offset,
+            (0.5 * self.screen_height as f32) as i32 + y_offset,
+        );
         renderer.draw_text(&text, color, position)?;
         Ok(())
     }
@@ -192,4 +197,28 @@ impl GameState {
         }
     }
 
+    fn handle_input(&mut self, controller: &mut impl InputController) {
+        for cmd in controller.poll() {
+            match cmd {
+                Command::RotateLeft => self.player.rotate_left(),
+                Command::RotateRight => self.player.rotate_right(),
+                Command::Accelerate => self.player.accelerate(),
+                Command::Fire => self.fire_laser(),
+                Command::Quit => self.running = false,
+                Command::Pause => self.toggle_paused(),
+                Command::Play => self.start_new_game(),
+            }
+        }
+
+        if !controller.poll().contains(&Command::Accelerate) {
+            self.player.deccelerate();
+        }
+    }
+
+    fn start_new_game(&mut self) {
+        if self.state == State::GameOver {
+            self.reset();
+            self.state = State::Playing;
+        }
+    }
 }

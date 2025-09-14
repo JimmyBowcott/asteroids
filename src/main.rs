@@ -5,12 +5,16 @@ mod game_state;
 mod utils;
 mod core;
 
-use core::{colour::RGB, input::SdlController, renderer::{Renderer, SdlRenderer}};
+use core::{colour::RGB, input::SdlController, renderer::{Renderer, SdlRenderer, TerminalRenderer}};
+// use crossterm::terminal::{disable_raw_mode, enable_raw_mode};
 
-use sdl2::{event::Event, keyboard::Keycode};
 use game_state::{GameState, State};
 
 fn main() -> Result<(), String> {
+    // enable_raw_mode().map_err(|e| e.to_string())?;
+    // let mut renderer = TerminalRenderer::new();
+    // let mut game_state = GameState::new(renderer.width() as u32, renderer.height() as u32);
+
     let ttf_context = sdl2::ttf::init().map_err(|e| e.to_string())?;
     let font_path = "./src/assets/font/HomeVideoBold-R90Dv.ttf";
     let font: sdl2::ttf::Font<'_, '_> = ttf_context.load_font(font_path, 32)?;
@@ -31,35 +35,16 @@ fn main() -> Result<(), String> {
     let mut renderer = SdlRenderer::new(&mut canvas, &font, screen_width, screen_height);
 
     let mut event_queue = sdl_context.event_pump().unwrap();
+    let mut controller = SdlController::new(&mut event_queue);
     let mut game_state = GameState::new(screen_width, screen_height);
 
-
     while game_state.running {
-
-        for event in event_queue.poll_iter() {
-            match event {
-                Event::Quit {..} => {
-                    game_state.running = false;
-                }
-                Event::KeyDown { keycode: Some(Keycode::Escape), .. } => {
-                    game_state.toggle_paused();
-                }
-                Event::KeyDown { keycode: Some(Keycode::Return), .. } => {
-                    if game_state.state == State::GameOver {
-                        game_state.reset();
-                        game_state.state = State::Playing;
-                    }
-                }
-                _ => {}
-            }
-        }
-
         renderer.set_colour(black);
         renderer.clear();
 
         match game_state.state {
             State::Playing => {
-                game_state.update(&SdlController::new(&event_queue));
+                game_state.update(&mut controller);
                 game_state.draw(&mut renderer)?;
             }
             State::Paused => {
@@ -72,7 +57,6 @@ fn main() -> Result<(), String> {
         }
 
         renderer.present();
-
     }
 
     Ok(())

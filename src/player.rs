@@ -1,6 +1,16 @@
-use std::{f64::consts::PI, time::{Duration, Instant}};
+use std::{
+    f64::consts::PI,
+    time::{Duration, Instant},
+};
 
-use crate::{core::{colour::RGB, input::{Command, InputController}, renderer::{Renderer, Point}}, laser::Laser, utils};
+use crate::{
+    core::{
+        colour::RGB,
+        renderer::{Point, Renderer},
+    },
+    laser::Laser,
+    utils,
+};
 
 pub struct Player {
     pub angle: f64,
@@ -25,7 +35,7 @@ impl Player {
             x,
             y,
             vertices: Vec::new(),
-            angle: -PI/2.0,
+            angle: -PI / 2.0,
             velocity_x: 0.0,
             velocity_y: 0.0,
             rotation_speed: 0.001,
@@ -39,24 +49,7 @@ impl Player {
         }
     }
 
-    pub fn update(&mut self, controller: &impl InputController, screen_width: u32, screen_height: u32) {
-        for cmd in controller.poll() {
-            match cmd {
-                Command::RotateLeft => self.angle -= self.rotation_speed,
-                Command::RotateRight => self.angle += self.rotation_speed,
-                Command::Accelerate => {
-                    self.velocity_x += self.acceleration * self.angle.cos();
-                    self.velocity_y += self.acceleration * self.angle.sin();
-                },
-                _ => {},
-            }
-        }
-
-        if !controller.poll().contains(&Command::Accelerate) {
-            self.velocity_x -= self.deceleration * self.velocity_x.signum();
-            self.velocity_y -= self.deceleration * self.velocity_y.signum();
-        }
-
+    pub fn update(&mut self, screen_width: u32, screen_height: u32) {
         let current_velocity: f64 = (self.velocity_x.powi(2) + self.velocity_y.powi(2)).sqrt();
         if current_velocity > self.max_velocity {
             let scale: f64 = self.max_velocity / current_velocity;
@@ -71,14 +64,13 @@ impl Player {
         self.move_player();
         self.vertices = utils::get_vertices((self.x, self.y), self.angle, 20.0);
         self.ensure_player_is_on_screen(screen_width, screen_height);
-
     }
 
     pub fn draw(&self, renderer: &mut impl Renderer, color: RGB) -> Result<(), String> {
-            if self.invulnrable && self.timer.elapsed().as_millis() / 150 % 2 == 0 {
-                return Ok(());
-            }
-            renderer.draw_vertices(&self.vertices, color)?;
+        if self.invulnrable && self.timer.elapsed().as_millis() / 150 % 2 == 0 {
+            return Ok(());
+        }
+        renderer.draw_vertices(&self.vertices, color)?;
         Ok(())
     }
 
@@ -92,7 +84,12 @@ impl Player {
         renderer.draw_text(&text, color, position)
     }
 
-    pub fn draw_lives(&self, renderer: &mut impl Renderer, screen_width: u32, color: RGB) -> Result<(), String> {
+    pub fn draw_lives(
+        &self,
+        renderer: &mut impl Renderer,
+        screen_width: u32,
+        color: RGB,
+    ) -> Result<(), String> {
         // Hack to avoid crashes
         if self.lives == 0 {
             return Ok(());
@@ -103,7 +100,7 @@ impl Player {
         let start_x: f64 = screen_width as f64 - offset - spacing * (self.lives - 1) as f64;
         for i in 0..self.lives {
             let x: f64 = start_x + i as f64 * spacing;
-            let vertices = utils::get_vertices((x, offset), -PI/2.0, scale);
+            let vertices = utils::get_vertices((x, offset), -PI / 2.0, scale);
             renderer.draw_vertices(&vertices, color)?;
         }
         Ok(())
@@ -111,8 +108,8 @@ impl Player {
 
     pub fn hit(&mut self, screen_width: u32, screen_height: u32) {
         if !self.invulnrable {
-            self.x = (screen_width/2) as f64;
-            self.y = (screen_height/2) as f64;
+            self.x = (screen_width / 2) as f64;
+            self.y = (screen_height / 2) as f64;
             self.lives -= 1;
             self.velocity_x = 0.0;
             self.velocity_y = 0.0;
@@ -128,8 +125,8 @@ impl Player {
     pub fn reset(&mut self, screen_width: u32, screen_height: u32) {
         self.score = 0;
         self.lives = 3;
-        self.x = (screen_width/2) as f64;
-        self.y = (screen_height/2) as f64;
+        self.x = (screen_width / 2) as f64;
+        self.y = (screen_height / 2) as f64;
         self.velocity_x = 0.0;
         self.velocity_y = 0.0;
         self.invulnrable = false;
@@ -139,16 +136,39 @@ impl Player {
         Laser::new(self.x, self.y, self.angle)
     }
 
+    pub fn rotate_left(&mut self) {
+        self.angle -= self.rotation_speed;
+    }
+
+    pub fn rotate_right(&mut self) {
+        self.angle += self.rotation_speed;
+    }
+
+    pub fn accelerate(&mut self) {
+        self.velocity_x += self.acceleration * self.angle.cos();
+        self.velocity_y += self.acceleration * self.angle.sin();
+    }
+
+    pub fn deccelerate(&mut self) {
+        self.velocity_x -= self.deceleration * self.velocity_x.signum();
+        self.velocity_y -= self.deceleration * self.velocity_y.signum();
+    }
+
     fn move_player(&mut self) {
         self.x += self.velocity_x - self.deceleration;
         self.y += self.velocity_y - self.deceleration;
     }
 
     fn ensure_player_is_on_screen(&mut self, screen_width: u32, screen_height: u32) {
-        if self.x < 0.0 { self.x = screen_width as f64 }
-        else if self.x > screen_width as f64 { self.x = 0.0 }
-        if self.y < 0.0 { self.y = screen_height as f64 }
-        else if self.y > screen_height as f64 { self.y = 0.0 }
+        if self.x < 0.0 {
+            self.x = screen_width as f64
+        } else if self.x > screen_width as f64 {
+            self.x = 0.0
+        }
+        if self.y < 0.0 {
+            self.y = screen_height as f64
+        } else if self.y > screen_height as f64 {
+            self.y = 0.0
+        }
     }
-
 }

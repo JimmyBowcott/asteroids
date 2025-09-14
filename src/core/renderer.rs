@@ -76,12 +76,6 @@ impl<'a> Renderer for SdlRenderer<'a> {
         let _ = self.canvas.fill_rect(Rect::new(x, y, w, h));
     }
 
-    // fn draw_line(&mut self, x1: i32, y1: i32, x2: i32, y2: i32) {
-    //     let _ = self
-    //         .canvas
-    //         .draw_line(Point::new(x1, y1), Point::new(x2, y2));
-    // }
-
     fn draw_lines(&mut self, vertices: &[Point], colour: RGB) -> Result<(), String> {
         let sdl_points: Vec<sdl2::rect::Point> = vertices.iter().copied().map(Into::into).collect();
         self.canvas.set_draw_color(colour);
@@ -192,6 +186,14 @@ impl TerminalRenderer {
             height,
             screen,
         }
+    }
+
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
+    pub fn height(&self) -> usize {
+        self.height
     }
 
     fn put_char(&mut self, x: usize, y: usize, ch: char) {
