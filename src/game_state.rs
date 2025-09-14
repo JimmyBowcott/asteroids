@@ -47,8 +47,39 @@ impl GameState {
         }
     }
 
+    pub fn run(
+        &mut self,
+        controller: &mut impl InputController,
+        renderer: &mut impl Renderer,
+    ) -> Result<(), String> {
+        let black = RGB::BLACK;
+
+        while self.running {
+            renderer.set_colour(black);
+            renderer.clear();
+
+            match self.state {
+                State::Playing => {
+                    self.update(controller);
+                    self.draw(renderer)?;
+                }
+                State::Paused => {
+                    self.handle_menu_input(controller);
+                    self.draw(renderer)?;
+                }
+                State::GameOver => {
+                    self.handle_menu_input(controller);
+                    renderer.draw_game_over_screen(self.player.score)?;
+                }
+            }
+
+            renderer.present();
+        }
+        Ok(())
+    }
+
     pub fn update(&mut self, controller: &mut impl InputController) {
-        self.handle_input(controller);
+        self.handle_player_input(controller);
         self.add_asteroids();
         for asteroid in self.asteroids.iter_mut() {
             asteroid.update(self.screen_width, self.screen_height)
@@ -196,8 +227,19 @@ impl GameState {
             }
         }
     }
+ 
+    fn handle_menu_input(&mut self, controller: &mut impl InputController) {
+        for cmd in controller.poll() {
+            match cmd {
+                Command::Pause => self.toggle_paused(),
+                Command::Play => self.start_new_game(),
+                Command::Quit => self.running = false,
+                _ => {},
+            }
+        }
+    }
 
-    fn handle_input(&mut self, controller: &mut impl InputController) {
+    fn handle_player_input(&mut self, controller: &mut impl InputController) {
         for cmd in controller.poll() {
             match cmd {
                 Command::RotateLeft => self.player.rotate_left(),

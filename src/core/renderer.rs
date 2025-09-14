@@ -220,7 +220,7 @@ impl Renderer for TerminalRenderer {
 
     fn draw_lines(&mut self, vertices: &[Point], colour: RGB) -> Result<(), String> {
         vertices.iter().for_each(|p| {
-            self.put_char(p.x as usize, p.y as usize, '*');
+            self.put_char(p.x as usize, p.y as usize, '.');
         });
         Ok(())
     }
@@ -245,6 +245,7 @@ impl Renderer for TerminalRenderer {
     }
 
     fn draw_vertices(&mut self, vertices: &Vec<Point>, colour: RGB) -> Result<(), String> {
+        self.draw_lines(vertices, colour)?;
         Ok(())
     }
 

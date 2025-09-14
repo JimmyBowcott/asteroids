@@ -38,27 +38,6 @@ fn main() -> Result<(), String> {
     // let mut controller = SdlController::new(&mut event_queue);
     // let mut game_state = GameState::new(screen_width, screen_height);
 
-    let black = RGB::BLACK;
-    while game_state.running {
-        renderer.set_colour(black);
-        renderer.clear();
-
-        match game_state.state {
-            State::Playing => {
-                game_state.update(&mut controller);
-                game_state.draw(&mut renderer)?;
-            }
-            State::Paused => {
-                game_state.draw(&mut renderer)?;
-            }
-            State::GameOver => {
-                let renderer_ref = &mut renderer;
-                renderer_ref.draw_game_over_screen(game_state.player.score)?;
-            }
-        }
-
-        renderer.present();
-    }
-
+    game_state.run(&mut controller, &mut renderer)?;
     Ok(())
 }
