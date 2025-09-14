@@ -1,3 +1,6 @@
+use crossterm::event::{poll, read, Event, KeyCode};
+use std::time::Duration;
+
 #[derive(PartialEq, Eq)]
 pub enum Command {
     RotateLeft,
@@ -61,6 +64,37 @@ impl<'a> InputController for SdlController<'a> {
         }
         if keyboard.is_scancode_pressed(sdl2::keyboard::Scancode::Return) {
             res.push(Command::Play)
+        }
+
+        res
+    }
+}
+
+pub struct TerminalController {}
+
+impl TerminalController {
+    pub fn new() -> Self {
+        Self {}
+    }
+}
+
+impl InputController for TerminalController {
+    fn poll(&mut self) -> Vec<Command> {
+        let mut res: Vec<Command> = Vec::new();
+
+        if poll(Duration::from_millis(0)).unwrap() {
+            if let Event::Key(key_event) = read().unwrap() {
+                match key_event.code {
+                    KeyCode::Up | KeyCode::Char('w') => res.push(Command::Accelerate),
+                    KeyCode::Left | KeyCode::Char('a') => res.push(Command::RotateLeft),
+                    KeyCode::Right | KeyCode::Char('d') => res.push(Command::RotateRight),
+                    KeyCode::Char(' ') => res.push(Command::Fire),
+                    KeyCode::Esc => res.push(Command::Pause),
+                    KeyCode::Enter => res.push(Command::Pause),
+                    KeyCode::Char('q') => res.push(Command::Quit),
+                    _ => {}
+                }
+            }
         }
 
         res
