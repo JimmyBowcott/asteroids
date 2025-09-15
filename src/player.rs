@@ -38,12 +38,12 @@ impl Player {
             angle: -PI / 2.0,
             velocity_x: 0.0,
             velocity_y: 0.0,
-            rotation_speed: 0.001,
-            acceleration: 0.000025,
+            rotation_speed: 0.1,
+            acceleration: 0.025,
             max_velocity: 0.065,
-            deceleration: 0.000005,
+            deceleration: 0.005,
             score: 0,
-            lives: 3,
+            lives: 50,
             timer: Instant::now(),
             invulnrable: false,
         }
@@ -62,7 +62,7 @@ impl Player {
         }
 
         self.move_player();
-        self.vertices = utils::get_vertices((self.x, self.y), self.angle, 20.0);
+        self.vertices = utils::get_vertices((self.x, self.y), self.angle, 0.03 * screen_height as f64);
         self.ensure_player_is_on_screen(screen_width, screen_height);
     }
 

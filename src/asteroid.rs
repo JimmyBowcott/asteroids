@@ -62,7 +62,7 @@ impl AsteroidConstructor {
     pub fn build(self) -> Asteroid {
         let mut rng = rand::thread_rng();
 
-        let scale = self.scale.unwrap_or_else(|| rng.gen_range(30.0..50.0));
+        let scale = self.scale.unwrap_or_else(|| rng.gen_range(3.0..5.0));
         let (x, y) = self.x.zip(self.y).unwrap_or_else(|| {
             utils::generate_spawn_points(self.screen_width, self.screen_height, scale)
         });
